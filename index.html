@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ViceOpti v1.0 | Panel Privé</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        body { background: #05070a; color: white; font-family: 'Plus Jakarta Sans', sans-serif; }
+        .glass { background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(15px); border: 1px solid rgba(255,255,255,0.08); }
+        .owner-card { border: 1px solid rgba(59, 130, 246, 0.3); box-shadow: 0 0 30px rgba(59, 130, 246, 0.1); }
+        .animate-smooth { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+    </style>
+</head>
+<body x-data="authSystem()">
+
+    <template x-if="!isLoggedIn">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="glass p-10 rounded-[2.5rem] w-full max-w-md shadow-2xl border-t border-white/10 text-center">
+                <h1 class="text-4xl font-black mb-6 tracking-tighter italic uppercase">VICE<span class="text-blue-500">OPTI</span> <span class="text-sm font-light">v1.0</span></h1>
+                
+                <div class="space-y-4">
+                    <input type="password" x-model="inputPass" @keyup.enter="login()" placeholder="Clé d'accès unique..." 
+                        class="w-full bg-black/40 border border-white/10 p-4 rounded-2xl focus:border-blue-500 outline-none animate-smooth text-center">
+                    
+                    <button @click="login()" class="w-full bg-blue-600 hover:bg-blue-500 py-4 rounded-2xl font-bold text-lg shadow-lg shadow-blue-900/20 active:scale-95 animate-smooth">
+                        Se connecter
+                    </button>
+                </div>
+                <p x-show="error" class="text-red-500 text-xs mt-4 font-bold uppercase animate-pulse">Clé invalide</p>
+            </div>
+        </div>
+    </template>
+
+    <template x-if="isLoggedIn">
+        <div class="min-h-screen">
+            <nav class="glass sticky top-0 z-50 px-8 py-4 flex justify-between items-center border-b border-white/5">
+                <div class="font-black text-2xl tracking-tighter italic uppercase">VICE<span class="text-blue-500">OPTI</span> <span class="text-xs">v1.0</span></div>
+                <div class="flex items-center gap-6">
+                    <div class="text-right">
+                        <p class="text-[10px] text-slate-500 uppercase font-extrabold tracking-widest">Session active</p>
+                        <p class="text-sm font-bold text-blue-400 capitalize" x-text="role"></p>
+                    </div>
+                    <button @click="logout()" class="bg-red-500/10 hover:bg-red-500/20 text-red-500 px-4 py-2 rounded-xl text-xs font-bold animate-smooth uppercase tracking-tighter">Déconnexion</button>
+                </div>
+            </nav>
+
+            <div class="max-w-6xl mx-auto p-8">
+                
+                <template x-if="role === 'owner'">
+                    <section class="mb-12">
+                        <h2 class="text-2xl font-black mb-6 flex items-center gap-2">
+                            <span class="w-2 h-2 bg-blue-500 rounded-full animate-pulse"></span>
+                            PANEL ADMINISTRATEUR
+                        </h2>
+
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                            <div class="glass p-6 rounded-3xl owner-card">
+                                <h3 class="text-xs font-bold mb-4 text-blue-400 uppercase tracking-widest">Créer un nouvel accès</h3>
+                                <div class="space-y-3">
+                                    <input type="text" x-model="newCode" placeholder="Code (ex: user123)" class="w-full bg-black/20 border border-white/10 p-3 rounded-xl outline-none focus:border-blue-500 text-sm">
+                                    <select x-model="newRole" class="w-full bg-black/20 border border-white/10 p-3 rounded-xl outline-none text-sm font-bold appearance-none">
+                                        <option value="client">Rôle : CLIENT</option>
+                                        <option value="staff">Rôle : STAFF</option>
+                                        <option value="owner">Rôle : OWNER (Full Accès)</option>
+                                    </select>
+                                    <button @click="addUser()" class="w-full bg-blue-600 hover:bg-blue-700 py-3 rounded-xl font-bold text-sm animate-smooth mt-2">
+                                        Générer l'accès
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="glass p-6 rounded-3xl lg:col-span-2 overflow-y-auto max-h-[350px]">
+                                <h3 class="text-xs font-bold mb-4 text-slate-500 uppercase tracking-widest">Gestion des clés actives</h3>
+                                <div class="space-y-2">
+                                    <template x-for="(u, index) in users" :key="index">
+                                        <div class="flex justify-between items-center bg-white/5 p-4 rounded-2xl border border-white/5 group hover:border-blue-500/30 animate-smooth">
+                                            <div class="flex items-center gap-4">
+                                                <div class="h-8 w-8 rounded-lg flex items-center justify-center text-[10px] font-bold" 
+                                                    :class="u.role === 'owner' ? 'bg-purple-500/20 text-purple-400' : (u.role === 'staff' ? 'bg-yellow-500/20 text-yellow-400' : 'bg-green-500/20 text-green-400')" 
+                                                    x-text="u.role[0].toUpperCase()"></div>
+                                                <span class="font-mono text-sm tracking-tight" x-text="u.code"></span>
+                                            </div>
+                                            <div class="flex items-center gap-4">
+                                                <span class="text-[9px] font-black px-2 py-1 rounded bg-black/30 text-slate-400 uppercase tracking-widest" x-text="u.role"></span>
+                                                <button @click="deleteUser(index)" x-show="u.code !== 'tony-boss'" class="text-red-500 hover:text-red-400 text-xs font-bold opacity-0 group-hover:opacity-100 animate-smooth px-2">Supprimer</button>
+                                            </div>
+                                        </div>
+                                    </template>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                </template>
+
+                <section>
+                    <div class="glass p-10 rounded-[3rem] border border-white/5 shadow-2xl flex flex-col items-center text-center">
+                        <div class="h-16 w-16 bg-blue-600/20 rounded-2xl flex items-center justify-center mb-6 border border-blue-500/20 text-blue-500 font-black italic">
+                            VO
+                        </div>
+                        <h3 class="text-3xl font-black mb-4 tracking-tight uppercase italic text-blue-500">ViceOpti v1.0</h3>
+                        <p class="text-slate-500 mb-8 max-w-md text-sm font-medium italic">Optimisation système haute performance. Réduisez votre input delay et boostez vos FPS en un instant.</p>
+                        
+                        <a href="opti.exe" download="ViceOpti_v1.0.exe" 
+                           class="bg-white text-black px-12 py-5 rounded-2xl font-black text-xl hover:bg-blue-500 hover:text-white transform hover:-translate-y-1 shadow-2xl animate-smooth no-underline">
+                           TÉLÉCHARGER LE .EXE
+                        </a>
+                        <p class="mt-6 text-[10px] text-slate-600 font-bold uppercase tracking-widest italic">Produit Officiel ViceOpti</p>
+                    </div>
+                </section>
+
+                <template x-if="role === 'staff' || role === 'owner'">
+                    <div class="mt-8">
+                        <div class="glass p-6 rounded-3xl border-l-4 border-yellow-500 flex justify-between items-center">
+                            <h3 class="font-black text-yellow-500 uppercase text-xs tracking-widest italic">ViceOpti Staff Tools</h3>
+                            <button class="bg-yellow-500/10 text-yellow-500 px-6 py-2 rounded-xl text-[10px] font-bold border border-yellow-500/20 hover:bg-yellow-500/20 animate-smooth">OUVRIR LE SUPPORT</button>
+                        </div>
+                    </div>
+                </template>
+
+            </div>
+        </div>
+    </template>
+
+    <script>
+        function authSystem() {
+            return {
+                isLoggedIn: false,
+                role: '',
+                inputPass: '',
+                newCode: '',
+                newRole: 'client',
+                error: false,
+                users: JSON.parse(localStorage.getItem('viceopti_db')) || [
+                    { code: 'tony-boss', role: 'owner' }
+                ],
+                login() {
+                    const u = this.users.find(x => x.code === this.inputPass);
+                    if(u) {
+                        this.isLoggedIn = true;
+                        this.role = u.role;
+                        this.error = false;
+                    } else {
+                        this.error = true;
+                        this.inputPass = '';
+                    }
+                },
+                logout() {
+                    this.isLoggedIn = false;
+                    this.inputPass = '';
+                },
+                addUser() {
+                    if(!this.newCode.trim()) return;
+                    this.users.push({ code: this.newCode.trim(), role: this.newRole });
+                    this.save();
+                    this.newCode = '';
+                    alert(`Nouvel accès ${this.newRole.toUpperCase()} ajouté à ViceOpti.`);
+                },
+                deleteUser(i) {
+                    if(this.users[i].code === 'tony-boss') return;
+                    this.users.splice(i, 1);
+                    this.save();
+                },
+                save() {
+                    localStorage.setItem('viceopti_db', JSON.stringify(this.users));
+                }
+            }
+        }
+    </script>
+</body>
+</html>
